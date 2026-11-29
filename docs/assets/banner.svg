@@ -1,80 +1,136 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="SnapBrand: Studio-Grade Brand Assets and Edge Visual Engine">
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="SnapBrand: High-Availability Cloud Microservices & DevSecOps Platform">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#090a0f"/>
-      <stop offset="100%" stop-color="#12131c"/>
+    <!-- Background Gradients -->
+    <linearGradient id="bgCanvas" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#080C14"/>
+      <stop offset="50%" stop-color="#0A0F1D"/>
+      <stop offset="100%" stop-color="#05070B"/>
     </linearGradient>
-    <linearGradient id="brandGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ff7a18"/>
-      <stop offset="50%" stop-color="#af002d"/>
-      <stop offset="100%" stop-color="#319197"/>
+
+    <linearGradient id="brandTextGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#818CF8"/>
+      <stop offset="100%" stop-color="#C084FC"/>
     </linearGradient>
-    <linearGradient id="neonOrange" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#ff914d"/>
-      <stop offset="100%" stop-color="#ff3b30"/>
+
+    <linearGradient id="borderGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0284C7" stop-opacity="0.8"/>
+      <stop offset="35%" stop-color="#6366F1" stop-opacity="0.9"/>
+      <stop offset="70%" stop-color="#A855F7" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#0284C7" stop-opacity="0.2"/>
     </linearGradient>
-    <linearGradient id="neonCyan" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#00f2fe"/>
-      <stop offset="100%" stop-color="#4facfe"/>
+
+    <!-- Official Snap Cube Gradients -->
+    <linearGradient id="cubeTop" x1="16" y1="12" x2="48" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#0284C7"/>
     </linearGradient>
-    <radialGradient id="glowLeft" cx="0.2" cy="0.4" r="0.6">
-      <stop offset="0%" stop-color="#ff5722" stop-opacity="0.25"/>
-      <stop offset="100%" stop-color="#ff5722" stop-opacity="0"/>
+    <linearGradient id="cubeRight" x1="32" y1="30" x2="52" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8B5CF6"/>
+      <stop offset="100%" stop-color="#6D28D9"/>
+    </linearGradient>
+    <linearGradient id="cubeLeft" x1="12" y1="30" x2="32" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="innerTop" x1="24" y1="21" x2="40" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E0F2FE"/>
+      <stop offset="100%" stop-color="#7DD3FC"/>
+    </linearGradient>
+
+    <!-- Ambient Glowing Orbs -->
+    <radialGradient id="glowCyan" cx="0.25" cy="0.45" r="0.4">
+      <stop offset="0%" stop-color="#0284C7" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#0284C7" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="glowRight" cx="0.8" cy="0.3" r="0.6">
-      <stop offset="0%" stop-color="#00f0ff" stop-opacity="0.18"/>
-      <stop offset="100%" stop-color="#00f0ff" stop-opacity="0"/>
+    <radialGradient id="glowPurple" cx="0.75" cy="0.5" r="0.45">
+      <stop offset="0%" stop-color="#7C3AED" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#7C3AED" stop-opacity="0"/>
     </radialGradient>
-    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
-      <circle cx="2" cy="2" r="1" fill="#1f2333" opacity="0.6"/>
+
+    <!-- Precision Tech Grid Pattern -->
+    <pattern id="techGrid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1E293B" stroke-width="0.75" stroke-opacity="0.35"/>
+      <circle cx="0" cy="0" r="1.2" fill="#38BDF8" fill-opacity="0.4"/>
     </pattern>
   </defs>
 
-  <!-- Background Base -->
-  <rect width="1280" height="320" rx="20" fill="url(#bg)"/>
-  <rect width="1280" height="320" rx="20" fill="url(#grid)"/>
-  <rect width="1280" height="320" rx="20" fill="url(#glowLeft)"/>
-  <rect width="1280" height="320" rx="20" fill="url(#glowRight)"/>
-  
-  <!-- Subtle top and bottom border accents -->
-  <rect x="0" y="0" width="1280" height="2" fill="url(#neonOrange)" opacity="0.4"/>
-  <rect x="0" y="318" width="1280" height="2" fill="url(#neonCyan)" opacity="0.4"/>
+  <!-- Canvas Container with Rounded Edges & Glass Border -->
+  <rect width="1280" height="320" rx="16" fill="url(#bgCanvas)"/>
+  <rect width="1280" height="320" rx="16" fill="url(#techGrid)"/>
+  <rect width="1280" height="320" rx="16" fill="url(#glowCyan)"/>
+  <rect width="1280" height="320" rx="16" fill="url(#glowPurple)"/>
+  <rect x="1" y="1" width="1278" height="318" rx="15" fill="none" stroke="url(#borderGradient)" stroke-width="1.5"/>
 
-  <!-- Logo Mark Graphic -->
-  <g transform="translate(85, 75)">
-    <!-- Outer Isometric Diamond Shield -->
-    <path d="M 80 10 L 145 48 L 145 122 L 80 160 L 15 122 L 15 48 Z" 
-          fill="#131522" stroke="url(#neonOrange)" stroke-width="3.5" stroke-linejoin="round" />
-    <!-- Inner faceted geometric lines -->
-    <path d="M 80 10 L 80 160" stroke="#252a3d" stroke-width="2" />
-    <path d="M 15 48 L 145 122" stroke="#252a3d" stroke-width="1.5" opacity="0.5" />
-    <path d="M 145 48 L 15 122" stroke="#252a3d" stroke-width="1.5" opacity="0.5" />
-    <!-- Stylized S-Spark in core -->
-    <path d="M 98 42 L 62 76 L 98 94 L 62 128" 
-          fill="none" stroke="url(#neonCyan)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="80" cy="85" r="5" fill="#ffffff" />
+  <!-- Left: SnapBrand Official 3D Isometric Cube Graphic -->
+  <g transform="translate(90, 60)">
+    <!-- Back Glow behind Cube -->
+    <circle cx="96" cy="100" r="85" fill="#0284C7" opacity="0.18" filter="blur(20px)"/>
+    <circle cx="110" cy="110" r="70" fill="#7C3AED" opacity="0.15" filter="blur(15px)"/>
+
+    <!-- Scaled 3D Cube (scale 3.2x from original 64x64) -->
+    <g transform="scale(3.1) translate(-2, 0)">
+      <!-- Top Face -->
+      <path d="M32 8L54 20L32 32L10 20L32 8Z" fill="url(#cubeTop)" stroke="#0284C7" stroke-width="1.2" stroke-linejoin="round"/>
+      <!-- Left Face -->
+      <path d="M10 20L32 32V56L10 44V20Z" fill="url(#cubeLeft)" stroke="#334155" stroke-width="1.2" stroke-linejoin="round"/>
+      <!-- Right Face -->
+      <path d="M32 32L54 20V44L32 56V32Z" fill="url(#cubeRight)" stroke="#6D28D9" stroke-width="1.2" stroke-linejoin="round"/>
+
+      <!-- Inner Inset Core -->
+      <path d="M32 20L43 26L32 32L21 26L32 20Z" fill="url(#innerTop)" opacity="0.95"/>
+      <path d="M21 26L32 32V42L21 36V26Z" fill="#0EA5E9" opacity="0.85"/>
+      <path d="M32 32L43 26V36L32 42V32Z" fill="#A855F7" opacity="0.9"/>
+    </g>
   </g>
 
-  <!-- Typography & Copy -->
-  <!-- Brand Wordmark -->
-  <text x="270" y="148" font-family="-apple-system, BlinkMacSystemFont, 'Plus Jakarta Sans', 'Inter', sans-serif" font-size="64" font-weight="700" fill="#ffffff" letter-spacing="-1.5">
-    Snap<tspan fill="#ff7a18">Brand</tspan>
-  </text>
-  
-  <!-- Status Badge Pill -->
-  <g transform="translate(635, 108)">
-    <rect width="138" height="28" rx="14" fill="#1c2033" stroke="#2e3550" stroke-width="1"/>
-    <circle cx="14" cy="14" r="4.5" fill="#00e676"/>
-    <text x="26" y="19" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#00e676" letter-spacing="1">PROD READY</text>
+  <!-- Vertical Divider Line -->
+  <line x1="335" y1="55" x2="335" y2="265" stroke="#1E293B" stroke-width="1.5" stroke-dasharray="4 4"/>
+
+  <!-- Center & Right: Brand Identity & Tech Stack -->
+  <g transform="translate(370, 0)">
+    <!-- Top Pill Badges -->
+    <g transform="translate(0, 52)">
+      <!-- Status Badge -->
+      <rect width="136" height="26" rx="13" fill="#064E3B" fill-opacity="0.4" stroke="#059669" stroke-width="1"/>
+      <circle cx="14" cy="13" r="4.5" fill="#10B981"/>
+      <text x="26" y="17.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="10.5" font-weight="700" fill="#34D399" letter-spacing="1.2">PRODUCTION LIVE</text>
+
+      <!-- Region Badge -->
+      <g transform="translate(146, 0)">
+        <rect width="170" height="26" rx="13" fill="#1E1B4B" fill-opacity="0.5" stroke="#4F46E5" stroke-width="1"/>
+        <text x="85" y="17.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="10.5" font-weight="600" fill="#A5B4FC" text-anchor="middle" letter-spacing="0.8">AWS AP-SOUTHEAST-2</text>
+      </g>
+
+      <!-- Architecture Badge -->
+      <g transform="translate(326, 0)">
+        <rect width="158" height="26" rx="13" fill="#172554" fill-opacity="0.5" stroke="#2563EB" stroke-width="1"/>
+        <text x="79" y="17.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="10.5" font-weight="600" fill="#93C5FD" text-anchor="middle" letter-spacing="0.8">MULTI-AZ CLUSTER</text>
+      </g>
+
+      <!-- Pipeline Badge -->
+      <g transform="translate(494, 0)">
+        <rect width="168" height="26" rx="13" fill="#3B0764" fill-opacity="0.5" stroke="#9333EA" stroke-width="1"/>
+        <text x="84" y="17.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="10.5" font-weight="600" fill="#E9D5FF" text-anchor="middle" letter-spacing="0.8">12-STAGE DEVSECOPS</text>
+      </g>
+    </g>
+
+    <!-- Main Title -->
+    <text x="0" y="152" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif" font-size="56" font-weight="800" fill="#FFFFFF" letter-spacing="-1">
+      Snap<tspan fill="url(#brandTextGrad)">Brand</tspan>
+    </text>
+
+    <!-- Subtitle / Value Proposition -->
+    <text x="2" y="194" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif" font-size="18.5" font-weight="400" fill="#94A3B8">
+      High-Availability Containerized Microservices Platform &amp; Automated Delivery Engine
+    </text>
+
+    <!-- Specs / Tech Footprint Bar -->
+    <g transform="translate(2, 236)">
+      <rect x="0" y="-18" width="810" height="34" rx="6" fill="#0F172A" fill-opacity="0.6" stroke="#1E293B" stroke-width="1"/>
+      <text x="14" y="4" font-family="'JetBrains Mono', 'SF Mono', Consolas, monospace" font-size="11.5" font-weight="500" fill="#64748B" letter-spacing="1">
+        <tspan fill="#38BDF8">REACT 18</tspan>  <tspan fill="#475569">•</tspan>  <tspan fill="#818CF8">NODE 20</tspan>  <tspan fill="#475569">•</tspan>  <tspan fill="#A855F7">DOCKER MULTI-STAGE</tspan>  <tspan fill="#475569">•</tspan>  <tspan fill="#34D399">ALB + ASG</tspan>  <tspan fill="#475569">•</tspan>  <tspan fill="#F59E0B">ECR IMMUTABLE</tspan>  <tspan fill="#475569">•</tspan>  <tspan fill="#F43F5E">CLOUDFORMATION</tspan>
+      </text>
+    </g>
   </g>
-
-  <!-- Product Tagline -->
-  <text x="272" y="196" font-family="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif" font-size="22" font-weight="400" fill="#9ca3af">
-    Studio-Grade Brand Assets &amp; Edge Dynamic Visual Engine
-  </text>
-
-  <!-- DevOps & Tech Stack Meta Specs -->
-  <text x="272" y="240" font-family="'JetBrains Mono', monospace" font-size="13" font-weight="500" fill="#4b5563" letter-spacing="2">
-    12-STAGE DEVSECOPS  |  AWS MULTI-AZ VPC  |  REACT 19  |  NODE.JS  |  DOCKER  |  POSTGRESQL
-  </text>
 </svg>
