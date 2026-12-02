@@ -11,7 +11,7 @@ import { BrandKitView } from "./components/brandkit/BrandKitView";
 import { SettingsView } from "./components/settings/SettingsView";
 import { AuthModal } from "./components/common/AuthModal";
 import { ActiveView } from "./types";
-import { Sparkles, ArrowRight } from "lucide-react";
+import type { Design } from "./lib/renderer";
 
 const MainAppContent: React.FC = () => {
   const { user } = useAuth();
@@ -24,6 +24,17 @@ const MainAppContent: React.FC = () => {
   );
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [inGuestStudio, setInGuestStudio] = useState(false);
+  const [studioTemplate, setStudioTemplate] = useState<string | undefined>();
+  const [studioProject, setStudioProject] = useState<
+    { name: string; design: Design } | undefined
+  >();
+
+  const launchStudio = (templateId?: string) => {
+    setStudioTemplate(templateId);
+    setStudioProject(undefined);
+    if (user) setActiveView("studio");
+    else setInGuestStudio(true);
+  };
 
   const openAuth = (mode: "signin" | "signup" = "signup") => {
     setAuthModalMode(mode);
@@ -31,7 +42,7 @@ const MainAppContent: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-white dark:bg-[#08090E] text-gray-900 dark:text-gray-100 flex flex-col font-sans transition-colors">
+    <div className="min-h-screen bg-[#F7F6F2] dark:bg-[#07080D] text-gray-900 dark:text-gray-100 flex flex-col font-sans transition-colors">
       {/* 1. Guest Studio Preview Mode (Launched directly from Landing Page) */}
       {inGuestStudio && !user && (
         <div className="relative h-screen flex flex-col">
@@ -59,7 +70,10 @@ const MainAppContent: React.FC = () => {
             </div>
           </div>
           <div className="flex-1 overflow-hidden">
-            <StudioView onBackToDashboard={() => setInGuestStudio(false)} />
+            <StudioView
+              initialTemplateId={studioTemplate}
+              onBackToDashboard={() => setInGuestStudio(false)}
+            />
           </div>
         </div>
       )}
@@ -69,14 +83,11 @@ const MainAppContent: React.FC = () => {
         <>
           <Navbar
             onOpenAuth={openAuth}
-            onLaunchStudio={() => setInGuestStudio(true)}
+            onLaunchStudio={() => launchStudio()}
             onGoToDashboard={() => openAuth("signin")}
           />
           <main className="flex-1">
-            <LandingPage
-              onLaunchStudio={() => setInGuestStudio(true)}
-              onOpenAuth={openAuth}
-            />
+            <LandingPage onLaunchStudio={launchStudio} onOpenAuth={openAuth} />
           </main>
         </>
       )}
@@ -96,13 +107,31 @@ const MainAppContent: React.FC = () => {
           {/* Main App Workspace */}
           <div className="flex-1 flex flex-col overflow-hidden">
             {activeView === "dashboard" && (
-              <DashboardView onSelectView={(v) => setActiveView(v)} />
+              <DashboardView
+                onSelectView={(v) => setActiveView(v)}
+                onOpenTemplate={(id) => launchStudio(id)}
+                onOpenProject={(name, design) => {
+                  setStudioTemplate(undefined);
+                  setStudioProject({ name, design });
+                  setActiveView("studio");
+                }}
+              />
             )}
-            {activeView === "studio" && <StudioView />}
+            {activeView === "studio" && (
+              <StudioView
+                initialTemplateId={studioTemplate}
+                initialProject={studioProject}
+              />
+            )}
             {activeView === "projects" && (
               <DashboardView onSelectView={(v) => setActiveView(v)} />
             )}
-            {activeView === "templates" && <StudioView />}
+            {activeView === "templates" && (
+              <StudioView
+                initialTemplateId={studioTemplate}
+                initialProject={studioProject}
+              />
+            )}
             {activeView === "brandkit" && <BrandKitView />}
             {activeView === "settings" && <SettingsView />}
           </div>
