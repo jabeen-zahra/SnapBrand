@@ -114,4 +114,39 @@ describe("SnapBrand Microservice Health, Auth & Persistence Suite", () => {
     expect(res.body.categories).toContain("github");
     expect(res.body.categories).toContain("twitter");
   });
+
+  it("GET /api/v1/templates serves a catalog of 100+ templates with real photos", async () => {
+    const res = await request(app).get("/api/v1/templates");
+    expect(res.status).toBe(200);
+    expect(res.body.length).toBeGreaterThanOrEqual(100);
+    expect(res.body[0].photoUrl).toContain("images.unsplash.com");
+    expect(Number(res.headers["x-total-count"])).toBe(res.body.length);
+  });
+
+  it("GET /api/v1/templates filters by category and returns single templates", async () => {
+    const list = await request(app)
+      .get("/api/v1/templates")
+      .query({ category: "github" });
+    expect(list.status).toBe(200);
+    expect(list.body.length).toBeGreaterThan(0);
+    expect(
+      list.body.every((t: { category: string }) => t.category === "github"),
+    ).toBe(true);
+
+    const one = await request(app).get(`/api/v1/templates/${list.body[0].id}`);
+    expect(one.status).toBe(200);
+    expect(one.body.id).toBe(list.body[0].id);
+
+    const missing = await request(app).get("/api/v1/templates/does-not-exist");
+    expect(missing.status).toBe(404);
+  });
+
+  it("GET /api/v1/templates/platforms and /photos describe canvases and the photo library", async () => {
+    const platforms = await request(app).get("/api/v1/templates/platforms");
+    expect(platforms.status).toBe(200);
+    expect(platforms.body.count).toBeGreaterThanOrEqual(15);
+    const photos = await request(app).get("/api/v1/templates/photos");
+    expect(photos.status).toBe(200);
+    expect(photos.body.count).toBeGreaterThanOrEqual(80);
+  });
 });

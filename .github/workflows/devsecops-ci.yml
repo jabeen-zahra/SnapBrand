@@ -59,6 +59,8 @@ jobs:
       - run: |
           npm --prefix frontend run lint
           npm --prefix backend run lint
+      - name: Template catalog stays in sync (frontend and backend)
+        run: bash scripts/sync_catalog.sh --check
 
   # ===========================================================================
   # STAGE 03: Prettier formatting check
