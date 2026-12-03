@@ -4,7 +4,7 @@
 # ==============================================================================
 
 # Stage 1: Build compilation
-FROM node:22-alpine3.22 AS builder
+FROM node:26-alpine3.22 AS builder
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
