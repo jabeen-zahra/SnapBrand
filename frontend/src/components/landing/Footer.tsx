@@ -39,9 +39,7 @@ const SOCIAL = [
 ];
 
 type Health =
-  | { state: "loading" }
-  | { state: "ok"; version: string }
-  | { state: "down" };
+  { state: "loading" } | { state: "ok"; version: string } | { state: "down" };
 
 export const Footer: React.FC<FooterProps> = ({
   onLaunchStudio,
