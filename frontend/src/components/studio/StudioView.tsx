@@ -493,7 +493,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
                         }`}
                       >
                         {p.icon && <BrandIcon slug={p.icon} size={11} />}
-                        {p.id === "all" ? "All" : SHORT[p.id] ?? p.label}
+                        {p.id === "all" ? "All" : (SHORT[p.id] ?? p.label)}
                       </button>
                     ),
                   )}
