@@ -211,7 +211,7 @@ jobs:
           docker load --input /tmp/frontend.tar
           docker load --input /tmp/backend.tar
       - name: Scan Frontend Image
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: 'snapbrand-frontend:${{ github.sha }}'
           format: 'table'
@@ -219,7 +219,7 @@ jobs:
           ignore-unfixed: true
           severity: 'HIGH,CRITICAL'
       - name: Scan Backend Image
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: 'snapbrand-backend:${{ github.sha }}'
           format: 'table'
