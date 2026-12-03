@@ -4,7 +4,7 @@
 # ==============================================================================
 
 # Stage 1: Build & compilation
-FROM node:22-alpine3.22 AS builder
+FROM node:26-alpine3.22 AS builder
 WORKDIR /app
 COPY package*.json tsconfig.json ./
 RUN npm ci
@@ -12,7 +12,7 @@ COPY src/ ./src/
 RUN npm run build
 
 # Stage 2: Hardened, minimal production runtime
-FROM node:22-alpine3.22 AS runner
+FROM node:26-alpine3.22 AS runner
 WORKDIR /app
 
 # Apply the latest Alpine security patches
