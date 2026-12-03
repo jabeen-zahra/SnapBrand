@@ -12,7 +12,7 @@ COPY . .
 RUN npm run build
 
 # Stage 2: Hardened unprivileged Nginx web server
-FROM nginxinc/nginx-unprivileged:1.29-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 
 # Apply the latest Alpine security patches, then drop back to the unprivileged user
 USER root
