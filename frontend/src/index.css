@@ -89,3 +89,129 @@
 .card-3d-tilt:hover {
   transform: perspective(1000px) rotateX(0deg) rotateY(0deg) scale(1.01);
 }
+
+/* ------------------------------------------------------------------ */
+/* Landing: scroll-driven 3D (variables --p, --mx, --my set from JS)   */
+/* ------------------------------------------------------------------ */
+.lp-3d {
+  transform-style: preserve-3d;
+}
+
+.lp-stage {
+  perspective: 1800px;
+  perspective-origin: 50% 40%;
+}
+
+.lp-floor {
+  position: absolute;
+  left: -50%;
+  right: -50%;
+  bottom: -30%;
+  height: 90%;
+  transform-origin: 50% 100%;
+  transform: perspective(700px) rotateX(68deg);
+  background-image: linear-gradient(
+      to right,
+      rgba(148, 163, 184, 0.22) 1px,
+      transparent 1px
+    ),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.22) 1px, transparent 1px);
+  background-size: 64px 64px;
+  background-position: 0 calc(var(--p, 0) * 640px);
+  mask-image: linear-gradient(to top, black 10%, transparent 75%);
+  -webkit-mask-image: linear-gradient(to top, black 10%, transparent 75%);
+}
+
+@keyframes lpFloat {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -14px;
+  }
+}
+
+.lp-float {
+  animation: lpFloat 6s ease-in-out infinite;
+}
+
+@keyframes lpMarquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.lp-marquee {
+  display: flex;
+  width: max-content;
+  animation: lpMarquee 48s linear infinite;
+}
+
+.lp-marquee.reverse {
+  animation-direction: reverse;
+}
+
+.lp-marquee:hover {
+  animation-play-state: paused;
+}
+
+@keyframes lpCube {
+  from {
+    transform: rotateX(-18deg) rotateY(0deg);
+  }
+  to {
+    transform: rotateX(-18deg) rotateY(360deg);
+  }
+}
+
+.lp-cube {
+  transform-style: preserve-3d;
+  animation: lpCube 26s linear infinite;
+}
+
+.lp-aurora {
+  background: radial-gradient(
+      40% 50% at 15% 20%,
+      rgba(56, 189, 248, 0.28),
+      transparent 70%
+    ),
+    radial-gradient(
+      45% 55% at 85% 15%,
+      rgba(167, 139, 250, 0.3),
+      transparent 70%
+    ),
+    radial-gradient(
+      50% 60% at 60% 90%,
+      rgba(251, 146, 60, 0.2),
+      transparent 70%
+    );
+}
+
+.lp-tilt {
+  transform: perspective(900px) rotateX(var(--rx, 0deg))
+    rotateY(var(--ry, 0deg)) translateZ(0);
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+.lp-tilt:hover {
+  transition: transform 0.08s linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-float,
+  .lp-marquee,
+  .lp-cube {
+    animation: none;
+  }
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}

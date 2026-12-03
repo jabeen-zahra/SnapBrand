@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   Sun,
   Moon,
@@ -17,6 +17,14 @@ interface NavbarProps {
   onGoToDashboard: () => void;
 }
 
+const LINKS = [
+  ["Templates", "#gallery"],
+  ["Studio", "#studio"],
+  ["Photos", "#photos"],
+  ["Pricing", "#pricing"],
+  ["FAQ", "#faq"],
+];
+
 export const Navbar: React.FC<NavbarProps> = ({
   onOpenAuth,
   onLaunchStudio,
@@ -24,100 +32,100 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const { theme, toggleTheme } = useTheme();
   const { user, signout } = useAuth();
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 24);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
 
   return (
-    <header className="sticky top-0 z-40 backdrop-blur-md bg-[#FAF9F6]/90 dark:bg-[#0F1014]/90 border-b border-gray-200/80 dark:border-[#1E212A] transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        {/* Brand Logo (Snap Cube) */}
-        <div onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
-          <BrandLogo size="md" />
-        </div>
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center px-3 pt-3 sm:px-5">
+      <div
+        className={`pointer-events-auto flex w-full max-w-6xl items-center justify-between rounded-2xl border px-3 py-2 transition-all duration-500 sm:px-4 ${
+          scrolled
+            ? "border-gray-200/80 bg-white/80 shadow-[0_18px_50px_-20px_rgba(15,23,42,0.35)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0B0D14]/80"
+            : "border-transparent bg-transparent"
+        }`}
+      >
+        <a
+          href="#top"
+          onClick={(e) => {
+            e.preventDefault();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+          aria-label="SnapBrand home"
+        >
+          <BrandLogo size="sm" />
+        </a>
 
-        {/* Consumer Design Navigation */}
-        <nav className="hidden md:flex items-center space-x-7 text-xs font-semibold text-gray-600 dark:text-gray-300">
-          <a
-            href="#features"
-            className="hover:text-gray-950 dark:hover:text-white transition-colors"
-          >
-            Capabilities
-          </a>
-          <a
-            href="#templates"
-            className="hover:text-gray-950 dark:hover:text-white transition-colors"
-          >
-            Blueprints
-          </a>
-          <a
-            href="#pricing"
-            className="hover:text-gray-950 dark:hover:text-white transition-colors"
-          >
-            Pricing
-          </a>
-          <a
-            href="#faq"
-            className="hover:text-gray-950 dark:hover:text-white transition-colors"
-          >
-            FAQ
-          </a>
+        <nav className="hidden items-center gap-1 md:flex">
+          {LINKS.map(([l, h]) => (
+            <a
+              key={h}
+              href={h}
+              className="rounded-lg px-3.5 py-2 text-[13px] font-semibold text-gray-600 transition-colors hover:bg-gray-950/5 hover:text-gray-950 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-white"
+            >
+              {l}
+            </a>
+          ))}
         </nav>
 
-        {/* Right Controls */}
-        <div className="flex items-center space-x-3">
-          {/* Light / Dark Mode Toggle */}
+        <div className="flex items-center gap-2">
           <button
             onClick={toggleTheme}
-            className="p-2 rounded-xl text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white bg-gray-100 dark:bg-[#161820] border border-gray-200 dark:border-[#222530] transition-colors"
-            title={`Switch to ${theme === "dark" ? "Light" : "Dark"} mode`}
+            className="rounded-xl border border-gray-200 bg-white/60 p-2 text-gray-600 transition-colors hover:text-gray-950 dark:border-white/10 dark:bg-white/5 dark:text-gray-300 dark:hover:text-white"
+            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
           >
             {theme === "dark" ? (
-              <Sun className="w-4 h-4 text-amber-400" />
+              <Sun className="h-4 w-4 text-amber-400" />
             ) : (
-              <Moon className="w-4 h-4 text-sky-600" />
+              <Moon className="h-4 w-4 text-sky-600" />
             )}
           </button>
 
           {user ? (
-            <div className="flex items-center space-x-2.5">
+            <>
               <button
                 onClick={onGoToDashboard}
-                className="hidden sm:inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-gray-100 dark:bg-[#161820] border border-gray-200 dark:border-[#222530] text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-[#1E212A] transition-colors"
+                className="hidden items-center gap-1.5 rounded-xl border border-gray-200 px-3.5 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-100 dark:border-white/10 dark:text-gray-200 dark:hover:bg-white/10 sm:inline-flex"
               >
-                <LayoutDashboard className="w-3.5 h-3.5 text-sky-500" />
-                <span>Dashboard</span>
+                <LayoutDashboard className="h-3.5 w-3.5 text-sky-500" />
+                Dashboard
               </button>
-
               <button
                 onClick={onLaunchStudio}
-                className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-950 font-semibold text-xs shadow-sm hover:bg-gray-800 dark:hover:bg-gray-100 transition-all"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gray-950 px-4 py-2 text-xs font-semibold text-white dark:bg-white dark:text-gray-950"
               >
-                <PenTool className="w-3.5 h-3.5" />
-                <span>Open Studio</span>
+                <PenTool className="h-3.5 w-3.5" />
+                Open Studio
               </button>
-
               <button
                 onClick={signout}
-                className="p-2 rounded-xl text-gray-400 hover:text-rose-500 transition-colors"
-                title="Sign Out"
+                className="p-2 text-gray-400 hover:text-rose-500"
+                aria-label="Sign out"
               >
-                <LogOut className="w-4 h-4" />
+                <LogOut className="h-4 w-4" />
               </button>
-            </div>
+            </>
           ) : (
-            <div className="flex items-center space-x-2">
+            <>
               <button
                 onClick={() => onOpenAuth("signin")}
-                className="px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:text-gray-950 dark:hover:text-white transition-colors"
+                className="px-3 py-2 text-xs font-semibold text-gray-700 hover:text-gray-950 dark:text-gray-300 dark:hover:text-white"
               >
-                Sign In
+                Sign in
               </button>
               <button
                 onClick={() => onOpenAuth("signup")}
-                className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-950 font-semibold text-xs shadow-sm hover:bg-gray-800 dark:hover:bg-gray-100 transition-all"
+                className="group inline-flex items-center gap-1.5 rounded-xl bg-gray-950 px-4 py-2 text-xs font-semibold text-white transition-transform hover:-translate-y-0.5 dark:bg-white dark:text-gray-950"
               >
-                <span>Start Free</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                Start free
+                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
               </button>
-            </div>
+            </>
           )}
         </div>
       </div>

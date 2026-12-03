@@ -1,156 +1,235 @@
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  AlignCenter,
+  AlignLeft,
+  ArrowLeft,
+  Check,
+  ChevronDown,
+  Copy,
   Download,
-  Type,
+  Image as ImageIcon,
+  LayoutTemplate,
   Palette,
-  Tag,
-  Code,
+  PanelBottom,
+  PanelLeft,
+  Save,
+  Search,
+  Shapes,
+  Type,
   ZoomIn,
   ZoomOut,
-  RotateCcw,
-  Check,
-  Copy,
-  Save,
-  ArrowLeft,
 } from "lucide-react";
 import { useAuth } from "../../lib/AuthContext";
 import { BrandLogo } from "../common/BrandLogo";
+import { DesignCanvas } from "../common/DesignCanvas";
+import { BrandIcon, ICON_LIST } from "../../lib/icons";
+import {
+  BLANK_DESIGN,
+  CATALOG,
+  PALETTES,
+  PHOTO_GROUPS,
+  PLATFORMS,
+  findTemplate,
+} from "../../data/catalog";
+import {
+  Design,
+  FontKind,
+  FONT_STACKS,
+  LayoutKind,
+  canvasToBlob,
+  photoUrl,
+  renderToCanvas,
+} from "../../lib/renderer";
 
 interface StudioViewProps {
   onBackToDashboard?: () => void;
+  initialTemplateId?: string;
+  initialProject?: { name: string; design: Design };
 }
+
+type Tab = "templates" | "photos" | "text" | "style" | "brand";
+
+const SHORT: Record<string, string> = {
+  github: "GitHub",
+  twitter: "X",
+  linkedin: "LinkedIn",
+  youtube: "YT Thumbnail",
+  "youtube-banner": "YT Banner",
+  instagram: "IG Post",
+  "instagram-story": "IG Story",
+  opengraph: "Open Graph",
+  producthunt: "Product Hunt",
+  twitch: "Twitch",
+  discord: "Discord",
+  devto: "DEV",
+  medium: "Medium",
+  pinterest: "Pinterest",
+  facebook: "Facebook",
+  tiktok: "TikTok",
+  spotify: "Spotify",
+  behance: "Behance",
+  reddit: "Reddit",
+  hashnode: "Hashnode",
+};
+
+const OG_THEME: Record<string, string> = {
+  midnight: "cyber",
+  ember: "sunset",
+  mono: "obsidian",
+  forest: "emerald",
+  violet: "cyber",
+  rose: "sunset",
+  sand: "minimal",
+};
+
+const LAYOUTS: { id: LayoutKind; label: string; icon: React.ReactNode }[] = [
+  { id: "left", label: "Left", icon: <AlignLeft className="h-4 w-4" /> },
+  { id: "center", label: "Center", icon: <AlignCenter className="h-4 w-4" /> },
+  { id: "bottom", label: "Bottom", icon: <PanelBottom className="h-4 w-4" /> },
+  { id: "split", label: "Split", icon: <PanelLeft className="h-4 w-4" /> },
+];
+
+const FONTS: { id: FontKind; label: string }[] = [
+  { id: "sans", label: "Jakarta" },
+  { id: "serif", label: "Playfair" },
+  { id: "mono", label: "Mono" },
+  { id: "display", label: "Grotesk" },
+];
+
+const field =
+  "w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-900 focus:border-sky-500 focus:outline-none dark:border-[#252834] dark:bg-[#161820] dark:text-white";
+const label =
+  "mb-1.5 block text-[10px] font-semibold uppercase tracking-wider text-gray-500";
 
 export const StudioView: React.FC<StudioViewProps> = ({
   onBackToDashboard,
+  initialTemplateId,
+  initialProject,
 }) => {
   const { token } = useAuth();
+  const initial = initialTemplateId
+    ? findTemplate(initialTemplateId)
+    : undefined;
 
-  const [projectName, setProjectName] = useState("Vintage Heritage Crest");
-  const [headline, setHeadline] = useState("HERITAGE CRAFT");
-  const [subtitle, setSubtitle] = useState(
-    "Authentic Handcrafted Vector Assets • Est. 2026",
+  const [design, setDesign] = useState<Design>(
+    initialProject
+      ? { ...BLANK_DESIGN, ...initialProject.design }
+      : initial
+        ? initial.design
+        : BLANK_DESIGN,
   );
-  const [badgeText, setBadgeText] = useState("ORIGINAL BRAND");
-  const [paletteMood, setPaletteMood] = useState<
-    "graphite" | "terracotta" | "forest" | "cream"
-  >("graphite");
-  const [dimensions, setDimensions] = useState<{
-    width: number;
-    height: number;
-    label: string;
-  }>({
-    width: 1200,
-    height: 630,
-    label: "OpenGraph Card (1200x630)",
-  });
+  const [paletteName, setPaletteName] = useState(initial?.theme ?? "midnight");
+  const [projectName, setProjectName] = useState(
+    initialProject?.name ?? (initial ? initial.title : "Untitled brand asset"),
+  );
+  const [tab, setTab] = useState<Tab>(
+    initial || initialProject ? "text" : "templates",
+  );
   const [zoom, setZoom] = useState(100);
-  const [activeTab, setActiveTab] = useState<
-    "palette" | "typography" | "tags" | "export"
-  >("palette");
-  const [copiedCode, setCopiedCode] = useState(false);
-  const [savedSuccess, setSavedSuccess] = useState(false);
-  const [selectedTags, setSelectedTags] = useState<string[]>([
-    "HERITAGE",
-    "VECTOR SVG",
-    "HANDCRAFTED",
-  ]);
+  const [query, setQuery] = useState("");
+  const [cat, setCat] = useState("all");
+  const [photoGroup, setPhotoGroup] = useState("all");
+  const [exportOpen, setExportOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [notice, setNotice] = useState("");
 
-  // Tactile, non-neon designer moods
-  const palettes = {
-    graphite: {
-      bg: "bg-[#18191E] text-white",
-      border: "border-[#2D303B]",
-      accent: "#38BDF8",
-      tagColor: "bg-white/10 text-gray-200",
-    },
-    terracotta: {
-      bg: "bg-[#2A1810] text-[#FED7AA]",
-      border: "border-[#4A2D1F]",
-      accent: "#FB923C",
-      tagColor: "bg-amber-500/20 text-amber-200",
-    },
-    forest: {
-      bg: "bg-[#101F18] text-[#BBF7D0]",
-      border: "border-[#1E3B2E]",
-      accent: "#34D399",
-      tagColor: "bg-emerald-500/20 text-emerald-200",
-    },
-    cream: {
-      bg: "bg-[#F4EFE6] text-[#2D2823]",
-      border: "border-[#DCD3C4]",
-      accent: "#C2410C",
-      tagColor: "bg-black/10 text-gray-800",
-    },
+  const patch = (p: Partial<Design>) => setDesign((d) => ({ ...d, ...p }));
+
+  // Fit the artboard inside the viewport
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState({ w: 800, h: 500 });
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() =>
+      setBox({ w: el.clientWidth, h: el.clientHeight }),
+    );
+    ro.observe(el);
+    setBox({ w: el.clientWidth, h: el.clientHeight });
+    return () => ro.disconnect();
+  }, []);
+  const ratio = design.width / design.height;
+  const fitW = Math.min(box.w - 64, (box.h - 64) * ratio);
+  const shownW = Math.max(160, fitW * (zoom / 100));
+
+  const templates = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return CATALOG.filter(
+      (t) =>
+        (cat === "all" || t.category === cat) &&
+        (!q ||
+          t.title.toLowerCase().includes(q) ||
+          t.tags.join(" ").toLowerCase().includes(q)),
+    );
+  }, [query, cat]);
+
+  const photos = useMemo(
+    () =>
+      Object.entries(PHOTO_GROUPS)
+        .filter(([k]) => photoGroup === "all" || k === photoGroup)
+        .flatMap(([, g]) => g.ids),
+    [photoGroup],
+  );
+
+  const applyTemplate = (id: string) => {
+    const t = findTemplate(id);
+    if (!t) return;
+    setDesign(t.design);
+    setPaletteName(t.theme);
+    setProjectName(t.title);
+    setZoom(100);
   };
 
-  const currentMood = palettes[paletteMood];
+  const applyPalette = (name: string) => {
+    const p = PALETTES[name];
+    setPaletteName(name);
+    patch({ from: p.from, to: p.to, accent: p.accent, text: p.text });
+  };
 
-  const presetSizes = [
-    { width: 1200, height: 630, label: "OpenGraph Card (1200x630)" },
-    { width: 1280, height: 640, label: "GitHub Header (1280x640)" },
-    { width: 1500, height: 500, label: "Twitter/X Cover (1500x500)" },
-    { width: 1080, height: 1080, label: "Square Post (1080x1080)" },
-    { width: 1080, height: 1920, label: "Vertical Story (1080x1920)" },
-    { width: 2400, height: 1260, label: "Retina 4K Banner (2400x1260)" },
-  ];
+  const fileName = `${
+    projectName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "snapbrand"
+  }`;
 
-  const availableTags = [
-    "HERITAGE",
-    "VECTOR SVG",
-    "HANDCRAFTED",
-    "EDITORIAL",
-    "SWISS TYPE",
-    "MINIMALIST",
-    "VINTAGE BADGE",
-    "4K RETINA",
-  ];
-
-  const toggleTag = (tag: string) => {
-    if (selectedTags.includes(tag)) {
-      setSelectedTags(selectedTags.filter((t) => t !== tag));
-    } else {
-      setSelectedTags([...selectedTags, tag]);
+  const exportAs = async (
+    type: "image/png" | "image/jpeg" | "image/webp",
+    scale: 1 | 2,
+  ) => {
+    setExportOpen(false);
+    setBusy(true);
+    setNotice("");
+    try {
+      const c = await renderToCanvas(design, design.width * scale);
+      const blob = await canvasToBlob(c, type);
+      if (!blob) throw new Error("Export failed");
+      const ext =
+        type === "image/png" ? "png" : type === "image/jpeg" ? "jpg" : "webp";
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${fileName}${scale === 2 ? "@2x" : ""}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch {
+      setNotice(
+        "Export failed. The photo could not be read; try another photo or check your connection.",
+      );
+    } finally {
+      setBusy(false);
     }
   };
 
-  const generateSvgMarkup = () => {
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${dimensions.width}" height="${dimensions.height}" viewBox="0 0 ${dimensions.width} ${dimensions.height}">
-  <rect width="${dimensions.width}" height="${dimensions.height}" fill="#18191E"/>
-  <rect x="40" y="40" width="${dimensions.width - 80}" height="${dimensions.height - 80}" rx="16" fill="none" stroke="#2D303B" stroke-width="2"/>
-  
-  <g transform="translate(80, 90)">
-    <rect width="180" height="34" rx="17" fill="#252834"/>
-    <text x="32" y="22" font-family="sans-serif" font-size="12" font-weight="bold" fill="#38BDF8">${badgeText.toUpperCase()}</text>
-  </g>
-
-  <text x="80" y="240" font-family="sans-serif" font-size="52" font-weight="900" fill="#FFFFFF" letter-spacing="2">
-    ${headline}
-  </text>
-  <text x="80" y="300" font-family="sans-serif" font-size="22" font-weight="400" fill="#9CA3AF">
-    ${subtitle}
-  </text>
-</svg>`;
-  };
-
-  const handleDownloadSvg = () => {
-    const markup = generateSvgMarkup();
-    const blob = new Blob([markup], { type: "image/svg+xml;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${projectName.toLowerCase().replace(/\s+/g, "-")}.svg`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  };
-
-  const handleSaveToCloud = async () => {
+  const save = async () => {
     if (!token) {
-      alert("Please sign in to save your artwork to your personal library.");
+      setNotice("Sign in to save projects to your library.");
       return;
     }
-
     try {
       const res = await fetch("/api/v1/projects", {
         method: "POST",
@@ -160,331 +239,588 @@ export const StudioView: React.FC<StudioViewProps> = ({
         },
         body: JSON.stringify({
           name: projectName,
-          width: dimensions.width,
-          height: dimensions.height,
-          theme: paletteMood,
-          headline,
-          subtitle,
-          badgeText,
+          width: design.width,
+          height: design.height,
+          theme: OG_THEME[paletteName] ?? "cyber",
+          headline: design.headline,
+          subtitle: design.subtitle,
+          badgeText: design.badge,
+          canvasData: design,
         }),
       });
-
       if (res.ok) {
-        setSavedSuccess(true);
-        setTimeout(() => setSavedSuccess(false), 2000);
-      }
-    } catch (err) {
-      console.error("Failed to save project:", err);
+        setSaved(true);
+        setTimeout(() => setSaved(false), 2000);
+      } else setNotice("Could not save the project.");
+    } catch {
+      setNotice("Could not reach the server.");
     }
   };
 
-  const dynamicApiUrl = `http://localhost:5000/api/v1/render/og?title=${encodeURIComponent(headline)}&subtitle=${encodeURIComponent(subtitle)}&theme=${paletteMood}&badge=${encodeURIComponent(badgeText)}`;
-
-  const copyApiSnippet = () => {
+  const ogUrl = `${window.location.origin}/api/v1/render/og?title=${encodeURIComponent(design.headline)}&subtitle=${encodeURIComponent(design.subtitle)}&theme=${OG_THEME[paletteName] ?? "cyber"}&badge=${encodeURIComponent(design.badge)}`;
+  const copyEmbed = () => {
     navigator.clipboard.writeText(
-      `<meta property="og:image" content="${dynamicApiUrl}" />`,
+      `<meta property="og:image" content="${ogUrl}" />`,
     );
-    setCopiedCode(true);
-    setTimeout(() => setCopiedCode(false), 2000);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
+  const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [
+    {
+      id: "templates",
+      label: "Templates",
+      icon: <LayoutTemplate className="h-4 w-4" />,
+    },
+    { id: "photos", label: "Photos", icon: <ImageIcon className="h-4 w-4" /> },
+    { id: "text", label: "Text", icon: <Type className="h-4 w-4" /> },
+    { id: "style", label: "Style", icon: <Palette className="h-4 w-4" /> },
+    { id: "brand", label: "Brand", icon: <Shapes className="h-4 w-4" /> },
+  ];
+
+  const slider = (
+    name: string,
+    value: number,
+    min: number,
+    max: number,
+    step: number,
+    on: (v: number) => void,
+    fmt: (v: number) => string,
+  ) => (
+    <div>
+      <div className="mb-1.5 flex justify-between">
+        <span className={label.replace("mb-1.5 ", "")}>{name}</span>
+        <span className="font-mono text-[10px] text-gray-500">
+          {fmt(value)}
+        </span>
+      </div>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => on(Number(e.target.value))}
+        className="w-full accent-sky-500"
+      />
+    </div>
+  );
+
   return (
-    <div className="flex flex-col h-screen bg-[#FAF9F6] dark:bg-[#0B0D12] text-gray-900 dark:text-gray-100 overflow-hidden select-none transition-colors">
-      {/* 1. TOP STUDIO WORKBENCH BAR */}
-      <header className="h-14 border-b border-gray-200 dark:border-[#1E212A] bg-white dark:bg-[#12141A] px-4 flex items-center justify-between z-20">
-        <div className="flex items-center space-x-3">
+    <div className="flex h-screen select-none flex-col overflow-hidden bg-[#F2F1ED] text-gray-900 dark:bg-[#0B0D12] dark:text-gray-100">
+      {/* Top bar */}
+      <header className="z-20 flex h-14 items-center justify-between gap-3 border-b border-gray-200 bg-white px-3 dark:border-[#1E212A] dark:bg-[#12141A]">
+        <div className="flex min-w-0 items-center gap-3">
           {onBackToDashboard && (
             <button
               onClick={onBackToDashboard}
-              className="p-1.5 rounded-lg text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-[#1B1E26] transition-colors"
-              title="Return to Dashboard"
+              className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-[#1B1E26] dark:hover:text-white"
+              aria-label="Back"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="h-4 w-4" />
             </button>
           )}
-
-          <BrandLogo size="sm" showTagline={false} />
-
-          <span className="text-gray-300 dark:text-gray-700">|</span>
-
+          <div className="hidden sm:block">
+            <BrandLogo size="sm" />
+          </div>
+          <span className="hidden text-gray-300 dark:text-gray-700 sm:inline">
+            /
+          </span>
           <input
-            type="text"
             value={projectName}
             onChange={(e) => setProjectName(e.target.value)}
-            className="bg-transparent text-xs sm:text-sm font-semibold text-gray-800 dark:text-gray-200 px-2 py-1 rounded hover:bg-gray-100 dark:hover:bg-[#1B1E26] focus:bg-gray-100 dark:focus:bg-[#1B1E26] focus:outline-none transition-colors max-w-xs"
+            className="w-40 min-w-0 rounded bg-transparent px-2 py-1 text-sm font-semibold hover:bg-gray-100 focus:bg-gray-100 focus:outline-none dark:hover:bg-[#1B1E26] dark:focus:bg-[#1B1E26] sm:w-56"
           />
-
-          {/* Canvas Dimension Selector */}
           <select
-            value={dimensions.label}
+            value={
+              PLATFORMS.find(
+                (p) => p.width === design.width && p.height === design.height,
+              )?.id ?? "custom"
+            }
             onChange={(e) => {
-              const selected = presetSizes.find(
-                (s) => s.label === e.target.value,
-              );
-              if (selected) setDimensions(selected);
+              const p = PLATFORMS.find((x) => x.id === e.target.value);
+              if (p) patch({ width: p.width, height: p.height });
             }}
-            className="bg-gray-100 dark:bg-[#181B22] border border-gray-200 dark:border-[#262A35] text-xs text-gray-700 dark:text-gray-300 rounded-lg px-2.5 py-1 focus:outline-none"
+            className="hidden rounded-lg border border-gray-200 bg-gray-100 px-2.5 py-1.5 text-xs dark:border-[#262A35] dark:bg-[#181B22] md:block"
           >
-            {presetSizes.map((s) => (
-              <option key={s.label} value={s.label}>
-                {s.label}
+            <option value="custom" disabled>
+              {design.width} x {design.height}
+            </option>
+            {PLATFORMS.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label} ({p.width} x {p.height})
               </option>
             ))}
           </select>
         </div>
 
-        {/* Center Viewport Zoom */}
-        <div className="hidden sm:flex items-center space-x-2">
+        <div className="hidden items-center gap-1 lg:flex">
           <button
             onClick={() => setZoom(Math.max(50, zoom - 10))}
-            className="p-1.5 rounded text-gray-400 hover:text-gray-900 dark:hover:text-white"
+            className="rounded p-1.5 text-gray-400 hover:text-gray-900 dark:hover:text-white"
+            aria-label="Zoom out"
           >
-            <ZoomOut className="w-4 h-4" />
-          </button>
-          <span className="text-xs font-mono text-gray-400 w-12 text-center">
-            {zoom}%
-          </span>
-          <button
-            onClick={() => setZoom(Math.min(150, zoom + 10))}
-            className="p-1.5 rounded text-gray-400 hover:text-gray-900 dark:hover:text-white"
-          >
-            <ZoomIn className="w-4 h-4" />
+            <ZoomOut className="h-4 w-4" />
           </button>
           <button
             onClick={() => setZoom(100)}
-            className="p-1.5 rounded text-gray-400 hover:text-gray-900 dark:hover:text-white"
-            title="Reset Zoom"
+            className="w-12 text-center font-mono text-xs text-gray-500"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            {zoom}%
+          </button>
+          <button
+            onClick={() => setZoom(Math.min(160, zoom + 10))}
+            className="rounded p-1.5 text-gray-400 hover:text-gray-900 dark:hover:text-white"
+            aria-label="Zoom in"
+          >
+            <ZoomIn className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center gap-2">
           <button
-            onClick={handleSaveToCloud}
-            className="px-3 py-1.5 rounded-lg border border-gray-200 dark:border-[#262A35] text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#1B1E26] flex items-center space-x-1.5 transition-colors"
+            onClick={save}
+            className="flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-100 dark:border-[#262A35] dark:text-gray-300 dark:hover:bg-[#1B1E26]"
           >
-            {savedSuccess ? (
-              <Check className="w-3.5 h-3.5 text-emerald-500" />
+            {saved ? (
+              <Check className="h-3.5 w-3.5 text-emerald-500" />
             ) : (
-              <Save className="w-3.5 h-3.5" />
+              <Save className="h-3.5 w-3.5" />
             )}
-            <span>{savedSuccess ? "Saved" : "Save"}</span>
+            <span className="hidden sm:inline">{saved ? "Saved" : "Save"}</span>
           </button>
-
           <button
-            onClick={copyApiSnippet}
-            className="px-3 py-1.5 rounded-lg border border-gray-200 dark:border-[#262A35] text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#1B1E26] flex items-center space-x-1.5 transition-colors"
+            onClick={copyEmbed}
+            className="hidden items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-100 dark:border-[#262A35] dark:text-gray-300 dark:hover:bg-[#1B1E26] sm:flex"
           >
-            {copiedCode ? (
-              <Check className="w-3.5 h-3.5 text-emerald-500" />
+            {copied ? (
+              <Check className="h-3.5 w-3.5 text-emerald-500" />
             ) : (
-              <Copy className="w-3.5 h-3.5" />
+              <Copy className="h-3.5 w-3.5" />
             )}
-            <span>{copiedCode ? "Copied" : "Embed URL"}</span>
+            {copied ? "Copied" : "Embed tag"}
           </button>
-
-          <button
-            onClick={handleDownloadSvg}
-            className="px-4 py-1.5 rounded-lg bg-gray-900 dark:bg-white text-white dark:text-gray-950 font-bold text-xs shadow-sm hover:bg-gray-800 dark:hover:bg-gray-100 transition-all flex items-center space-x-1.5"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Export SVG</span>
-          </button>
+          <div className="relative">
+            <button
+              onClick={() => setExportOpen(!exportOpen)}
+              disabled={busy}
+              className="flex items-center gap-1.5 rounded-lg bg-gray-950 px-3.5 py-1.5 text-xs font-bold text-white disabled:opacity-60 dark:bg-white dark:text-gray-950"
+            >
+              <Download className="h-3.5 w-3.5" />
+              {busy ? "Rendering" : "Export"}
+              <ChevronDown className="h-3 w-3" />
+            </button>
+            {exportOpen && (
+              <div className="absolute right-0 top-full z-30 mt-2 w-56 overflow-hidden rounded-xl border border-gray-200 bg-white text-xs shadow-2xl dark:border-[#262A35] dark:bg-[#161820]">
+                {(
+                  [
+                    [
+                      "PNG",
+                      "image/png",
+                      1,
+                      `${design.width} x ${design.height}`,
+                    ],
+                    [
+                      "PNG @2x",
+                      "image/png",
+                      2,
+                      `${design.width * 2} x ${design.height * 2}`,
+                    ],
+                    ["JPG", "image/jpeg", 1, "smaller file"],
+                    ["WebP", "image/webp", 1, "web optimised"],
+                  ] as const
+                ).map(([n, t, s, note]) => (
+                  <button
+                    key={n}
+                    onClick={() => exportAs(t, s)}
+                    className="flex w-full items-center justify-between px-4 py-2.5 text-left hover:bg-gray-100 dark:hover:bg-white/5"
+                  >
+                    <span className="font-semibold">{n}</span>
+                    <span className="font-mono text-[10px] text-gray-500">
+                      {note}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
-      {/* 2. MAIN WORKSPACE */}
-      <div className="flex-1 flex overflow-hidden">
-        {/* Left Inspector Drawer */}
-        <aside className="w-72 bg-white dark:bg-[#12141A] border-r border-gray-200 dark:border-[#1E212A] flex flex-col z-10">
-          <div className="flex border-b border-gray-200 dark:border-[#1E212A] bg-gray-50 dark:bg-[#0E1015]">
-            {[
-              { id: "palette", label: "Color Mood", icon: Palette },
-              { id: "typography", label: "Typography", icon: Type },
-              { id: "tags", label: "Tags", icon: Tag },
-              { id: "export", label: "Embed", icon: Code },
-            ].map((tab) => {
-              const Icon = tab.icon;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id as any)}
-                  className={`flex-1 py-3 text-xs font-semibold flex flex-col items-center space-y-1 transition-colors ${
-                    activeTab === tab.id
-                      ? "text-sky-600 dark:text-sky-400 border-b-2 border-sky-500 bg-white dark:bg-[#15171F]"
-                      : "text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
+      <div className="flex flex-1 overflow-hidden">
+        {/* Tool rail */}
+        <nav className="flex w-16 flex-col items-center gap-1 border-r border-gray-200 bg-white py-3 dark:border-[#1E212A] dark:bg-[#0E1015]">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setTab(t.id)}
+              className={`flex w-14 flex-col items-center gap-1 rounded-xl py-2.5 text-[10px] font-semibold transition-colors ${
+                tab === t.id
+                  ? "bg-sky-500/10 text-sky-600 dark:text-sky-400"
+                  : "text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-white/5 dark:hover:text-white"
+              }`}
+            >
+              {t.icon}
+              {t.label}
+            </button>
+          ))}
+        </nav>
 
-          <div className="p-4 space-y-5 flex-1 overflow-y-auto">
-            {activeTab === "palette" && (
-              <div className="space-y-4">
-                <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                  Tactile Palettes
-                </h4>
-                <div className="grid grid-cols-2 gap-2">
-                  {(Object.keys(palettes) as Array<keyof typeof palettes>).map(
+        {/* Panel */}
+        <aside className="flex w-[300px] flex-col border-r border-gray-200 bg-white dark:border-[#1E212A] dark:bg-[#12141A]">
+          <div className="flex-1 space-y-5 overflow-y-auto p-4">
+            {tab === "templates" && (
+              <>
+                <div className="relative">
+                  <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-gray-400" />
+                  <input
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={`Search ${CATALOG.length} templates`}
+                    className={`${field} pl-8 select-text`}
+                  />
+                </div>
+                <div className="-mx-1 flex flex-wrap gap-1.5">
+                  {[{ id: "all", label: "All", icon: "" }, ...PLATFORMS].map(
                     (p) => (
                       <button
-                        key={p}
-                        onClick={() => setPaletteMood(p)}
-                        className={`p-3 rounded-xl border text-left text-xs capitalize transition-all ${
-                          paletteMood === p
-                            ? "border-sky-500 bg-sky-50 dark:bg-[#181C26] text-gray-900 dark:text-white font-bold ring-1 ring-sky-500"
-                            : "border-gray-200 dark:border-[#222530] bg-white dark:bg-[#15171E] text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
+                        key={p.id}
+                        onClick={() => setCat(p.id)}
+                        className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-semibold ${
+                          cat === p.id
+                            ? "border-gray-950 bg-gray-950 text-white dark:border-white dark:bg-white dark:text-gray-950"
+                            : "border-gray-200 text-gray-600 hover:border-gray-400 dark:border-[#262A35] dark:text-gray-400"
                         }`}
                       >
-                        <div
-                          className="w-4 h-4 rounded-full mb-2"
-                          style={{ backgroundColor: palettes[p].accent }}
-                        />
-                        <span>{p}</span>
+                        {p.icon && <BrandIcon slug={p.icon} size={11} />}
+                        {p.id === "all" ? "All" : SHORT[p.id] ?? p.label}
                       </button>
                     ),
                   )}
                 </div>
-              </div>
-            )}
-
-            {activeTab === "typography" && (
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-xs font-medium text-gray-500 mb-1">
-                    Headline Text
-                  </label>
-                  <input
-                    type="text"
-                    value={headline}
-                    onChange={(e) => setHeadline(e.target.value)}
-                    className="w-full bg-gray-50 dark:bg-[#161820] border border-gray-200 dark:border-[#252834] rounded-lg px-3 py-2 text-xs text-gray-900 dark:text-white focus:outline-none focus:border-sky-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-gray-500 mb-1">
-                    Subtitle / Est.
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={subtitle}
-                    onChange={(e) => setSubtitle(e.target.value)}
-                    className="w-full bg-gray-50 dark:bg-[#161820] border border-gray-200 dark:border-[#252834] rounded-lg px-3 py-2 text-xs text-gray-900 dark:text-white focus:outline-none focus:border-sky-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-gray-500 mb-1">
-                    Brand Badge
-                  </label>
-                  <input
-                    type="text"
-                    value={badgeText}
-                    onChange={(e) => setBadgeText(e.target.value)}
-                    className="w-full bg-gray-50 dark:bg-[#161820] border border-gray-200 dark:border-[#252834] rounded-lg px-3 py-2 text-xs text-gray-900 dark:text-white focus:outline-none focus:border-sky-500"
-                  />
-                </div>
-              </div>
-            )}
-
-            {activeTab === "tags" && (
-              <div className="space-y-3">
-                <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                  Stamp Decorative Tags
-                </h4>
-                <div className="flex flex-wrap gap-1.5">
-                  {availableTags.map((item) => (
+                <div className="grid grid-cols-2 gap-2.5">
+                  {templates.slice(0, 60).map((t) => (
                     <button
-                      key={item}
-                      onClick={() => toggleTag(item)}
-                      className={`px-2.5 py-1 rounded-md text-xs font-mono transition-all ${
-                        selectedTags.includes(item)
-                          ? "bg-sky-500/10 border border-sky-500/40 text-sky-600 dark:text-sky-400 font-bold"
-                          : "bg-gray-100 dark:bg-[#181B22] border border-gray-200 dark:border-[#242733] text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
-                      }`}
+                      key={t.id}
+                      onClick={() => applyTemplate(t.id)}
+                      className="group overflow-hidden rounded-lg border border-gray-200 text-left transition-all hover:-translate-y-0.5 hover:border-sky-500 hover:shadow-lg dark:border-[#262A35]"
+                      title={t.title}
                     >
-                      {item}
+                      <DesignCanvas design={t.design} res={360} />
+                      <div className="truncate bg-gray-50 px-2 py-1.5 text-[10px] font-medium text-gray-600 dark:bg-[#0E1015] dark:text-gray-400">
+                        {t.title}
+                      </div>
                     </button>
                   ))}
                 </div>
-              </div>
+                {templates.length === 0 && (
+                  <p className="text-center text-xs text-gray-500">
+                    No templates match.
+                  </p>
+                )}
+              </>
             )}
 
-            {activeTab === "export" && (
-              <div className="space-y-4">
-                <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                  Dynamic OpenGraph URL
-                </h4>
-                <p className="text-xs text-gray-500 leading-relaxed">
-                  Embed this URL directly into your HTML headers or React
-                  OpenGraph cards:
-                </p>
-                <div className="bg-gray-100 dark:bg-[#0E1015] border border-gray-200 dark:border-[#222530] rounded-lg p-2.5 font-mono text-[11px] text-gray-700 dark:text-gray-300 break-all select-all">
-                  {dynamicApiUrl}
+            {tab === "photos" && (
+              <>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    ["all", "All"],
+                    ...Object.entries(PHOTO_GROUPS).map(([k, g]) => [
+                      k,
+                      g.label,
+                    ]),
+                  ].map(([k, l]) => (
+                    <button
+                      key={k}
+                      onClick={() => setPhotoGroup(k)}
+                      className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold ${
+                        photoGroup === k
+                          ? "border-gray-950 bg-gray-950 text-white dark:border-white dark:bg-white dark:text-gray-950"
+                          : "border-gray-200 text-gray-600 dark:border-[#262A35] dark:text-gray-400"
+                      }`}
+                    >
+                      {l}
+                    </button>
+                  ))}
                 </div>
                 <button
-                  onClick={copyApiSnippet}
-                  className="w-full py-2 rounded-lg bg-gray-100 dark:bg-[#1C1F28] hover:bg-gray-200 dark:hover:bg-[#232733] text-xs font-semibold text-gray-900 dark:text-white border border-gray-200 dark:border-[#282C3A] flex items-center justify-center space-x-1.5 transition-colors"
+                  onClick={() => patch({ photo: null })}
+                  className={`w-full rounded-lg border px-3 py-2 text-xs font-semibold ${
+                    design.photo === null
+                      ? "border-sky-500 text-sky-600"
+                      : "border-gray-200 text-gray-600 dark:border-[#262A35] dark:text-gray-300"
+                  }`}
                 >
-                  <Copy className="w-3.5 h-3.5" />
-                  <span>Copy Meta Tag</span>
+                  Gradient only (no photo)
                 </button>
-              </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {photos.map((id) => (
+                    <button
+                      key={id}
+                      onClick={() => patch({ photo: id })}
+                      className={`aspect-square overflow-hidden rounded-md ring-2 transition-all ${
+                        design.photo === id
+                          ? "ring-sky-500"
+                          : "ring-transparent hover:ring-gray-400"
+                      }`}
+                    >
+                      <img
+                        src={photoUrl(id, 240)}
+                        alt=""
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+                {slider(
+                  "Colour wash",
+                  design.overlay,
+                  0,
+                  0.9,
+                  0.01,
+                  (v) => patch({ overlay: v }),
+                  (v) => `${Math.round(v * 100)}%`,
+                )}
+                {slider(
+                  "Blur",
+                  design.blur,
+                  0,
+                  30,
+                  1,
+                  (v) => patch({ blur: v }),
+                  (v) => `${v}px`,
+                )}
+              </>
+            )}
+
+            {tab === "text" && (
+              <>
+                <div>
+                  <span className={label}>Headline</span>
+                  <textarea
+                    rows={2}
+                    value={design.headline}
+                    onChange={(e) => patch({ headline: e.target.value })}
+                    className={`${field} select-text`}
+                  />
+                </div>
+                <div>
+                  <span className={label}>Subtitle</span>
+                  <textarea
+                    rows={3}
+                    value={design.subtitle}
+                    onChange={(e) => patch({ subtitle: e.target.value })}
+                    className={`${field} select-text`}
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <span className={label}>Badge</span>
+                    <input
+                      value={design.badge}
+                      onChange={(e) => patch({ badge: e.target.value })}
+                      className={`${field} select-text`}
+                    />
+                  </div>
+                  <div>
+                    <span className={label}>Handle / URL</span>
+                    <input
+                      value={design.footer}
+                      onChange={(e) => patch({ footer: e.target.value })}
+                      className={`${field} select-text`}
+                    />
+                  </div>
+                </div>
+                {slider(
+                  "Text size",
+                  design.textScale,
+                  0.6,
+                  1.6,
+                  0.05,
+                  (v) => patch({ textScale: v }),
+                  (v) => `${Math.round(v * 100)}%`,
+                )}
+                <div>
+                  <span className={label}>Layout</span>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {LAYOUTS.map((l) => (
+                      <button
+                        key={l.id}
+                        onClick={() => patch({ layout: l.id })}
+                        className={`flex flex-col items-center gap-1 rounded-lg border py-2 text-[10px] font-semibold ${
+                          design.layout === l.id
+                            ? "border-sky-500 bg-sky-500/10 text-sky-600 dark:text-sky-400"
+                            : "border-gray-200 text-gray-600 dark:border-[#262A35] dark:text-gray-400"
+                        }`}
+                      >
+                        {l.icon}
+                        {l.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <span className={label}>Typeface</span>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {FONTS.map((f) => (
+                      <button
+                        key={f.id}
+                        onClick={() => patch({ font: f.id })}
+                        className={`rounded-lg border px-3 py-2.5 text-left ${
+                          design.font === f.id
+                            ? "border-sky-500 bg-sky-500/10"
+                            : "border-gray-200 dark:border-[#262A35]"
+                        }`}
+                      >
+                        <span
+                          className="block text-xl font-bold leading-none"
+                          style={{ fontFamily: FONT_STACKS[f.id] }}
+                        >
+                          Aa
+                        </span>
+                        <span className="text-[10px] text-gray-500">
+                          {f.label}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {tab === "style" && (
+              <>
+                <div>
+                  <span className={label}>Palettes</span>
+                  <div className="grid grid-cols-2 gap-2">
+                    {Object.entries(PALETTES).map(([name, p]) => (
+                      <button
+                        key={name}
+                        onClick={() => applyPalette(name)}
+                        className={`overflow-hidden rounded-xl border text-left ${
+                          paletteName === name
+                            ? "border-sky-500 ring-1 ring-sky-500"
+                            : "border-gray-200 dark:border-[#262A35]"
+                        }`}
+                      >
+                        <div
+                          className="h-10"
+                          style={{
+                            background: `linear-gradient(135deg, ${p.from}, ${p.to})`,
+                            boxShadow: `inset 0 -4px 0 ${p.accent}`,
+                          }}
+                        />
+                        <div className="px-2.5 py-1.5 text-[11px] font-semibold capitalize">
+                          {name}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  {(
+                    [
+                      ["Background from", "from"],
+                      ["Background to", "to"],
+                      ["Accent", "accent"],
+                      ["Text", "text"],
+                    ] as const
+                  ).map(([l, k]) => (
+                    <label key={k} className="block">
+                      <span className={label}>{l}</span>
+                      <div className="flex items-center gap-2 rounded-lg border border-gray-200 p-1.5 dark:border-[#262A35]">
+                        <input
+                          type="color"
+                          value={design[k]}
+                          onChange={(e) =>
+                            patch({ [k]: e.target.value } as Partial<Design>)
+                          }
+                          className="h-6 w-6 cursor-pointer rounded border-0 bg-transparent p-0"
+                        />
+                        <span className="font-mono text-[10px] text-gray-500">
+                          {design[k]}
+                        </span>
+                      </div>
+                    </label>
+                  ))}
+                </div>
+                {slider(
+                  "Colour wash",
+                  design.overlay,
+                  0,
+                  0.9,
+                  0.01,
+                  (v) => patch({ overlay: v }),
+                  (v) => `${Math.round(v * 100)}%`,
+                )}
+              </>
+            )}
+
+            {tab === "brand" && (
+              <>
+                <p className="text-xs leading-relaxed text-gray-500">
+                  Pick the platform mark shown in the corner of your design.
+                </p>
+                <button
+                  onClick={() => patch({ icon: null })}
+                  className={`w-full rounded-lg border px-3 py-2 text-xs font-semibold ${
+                    design.icon === null
+                      ? "border-sky-500 text-sky-600"
+                      : "border-gray-200 text-gray-600 dark:border-[#262A35] dark:text-gray-300"
+                  }`}
+                >
+                  No icon
+                </button>
+                <div className="grid grid-cols-4 gap-2">
+                  {ICON_LIST.map((i) => (
+                    <button
+                      key={i.slug}
+                      onClick={() => patch({ icon: i.slug })}
+                      title={i.title}
+                      className={`flex aspect-square items-center justify-center rounded-xl border transition-all hover:-translate-y-0.5 ${
+                        design.icon === i.slug
+                          ? "border-sky-500 bg-sky-500/10"
+                          : "border-gray-200 dark:border-[#262A35]"
+                      }`}
+                    >
+                      <BrandIcon
+                        slug={i.slug}
+                        size={20}
+                        colored
+                        className="text-gray-900 dark:text-white"
+                      />
+                    </button>
+                  ))}
+                </div>
+              </>
             )}
           </div>
+          {notice && (
+            <div className="border-t border-amber-300/40 bg-amber-50 px-4 py-2.5 text-[11px] text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
+              {notice}
+            </div>
+          )}
         </aside>
 
-        {/* Center Canvas Viewport */}
-        <main className="flex-1 overflow-auto p-8 flex items-center justify-center canvas-grid-pattern relative bg-gray-100 dark:bg-[#0B0D12]">
+        {/* Artboard */}
+        <main
+          ref={stageRef}
+          className="canvas-grid-pattern relative flex flex-1 items-center justify-center overflow-auto bg-gray-100 dark:bg-[#0B0D12]"
+        >
           <div
-            style={{
-              width: `${dimensions.width * 0.65}px`,
-              height: `${dimensions.height * 0.65}px`,
-              transform: `scale(${zoom / 100})`,
-              transformOrigin: "center center",
-            }}
-            className={`rounded-xl ${currentMood.bg} border ${currentMood.border} p-8 sm:p-12 relative shadow-lg flex flex-col justify-between transition-all duration-300 overflow-hidden shrink-0`}
+            style={{ width: shownW }}
+            className="shrink-0 overflow-hidden rounded-md shadow-[0_30px_80px_-20px_rgba(0,0,0,0.55)] ring-1 ring-black/20"
           >
-            {/* Top Badge */}
-            <div className="relative z-10">
-              <span
-                className={`inline-flex items-center px-3 py-0.5 rounded-full text-xs font-bold tracking-wider ${currentMood.tagColor}`}
-              >
-                ● {badgeText.toUpperCase()}
-              </span>
-            </div>
-
-            {/* Headline and Subtitle */}
-            <div className="relative z-10 space-y-2">
-              <h2 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight">
-                {headline}
-              </h2>
-              <p className="text-xs sm:text-sm opacity-80 max-w-lg font-normal">
-                {subtitle}
-              </p>
-            </div>
-
-            {/* Bottom Meta & Tags */}
-            <div className="relative z-10 pt-4 border-t border-current border-opacity-15 flex items-center justify-between text-xs opacity-75 font-mono">
-              <div className="flex items-center space-x-1.5">
-                {selectedTags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="px-2 py-0.5 rounded bg-black/30 text-gray-200 text-[10px]"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-              <span className="text-[10px] tracking-widest uppercase">
-                ORIGINAL VECTOR ASSET
-              </span>
-            </div>
+            <DesignCanvas
+              design={design}
+              res={Math.min(design.width, 1600)}
+              lazy={false}
+            />
+          </div>
+          <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 font-mono text-[10px] text-white backdrop-blur">
+            {design.width} x {design.height} px
           </div>
         </main>
       </div>

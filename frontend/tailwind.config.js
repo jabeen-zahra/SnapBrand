@@ -18,6 +18,7 @@ export default {
       fontFamily: {
         sans: ['Inter', 'Plus Jakarta Sans', '-apple-system', 'sans-serif'],
         mono: ['JetBrains Mono', 'monospace'],
+        display: ['Space Grotesk', 'Plus Jakarta Sans', 'sans-serif'],
       }
     },
   },

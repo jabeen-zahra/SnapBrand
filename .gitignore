@@ -20,6 +20,8 @@ coverage/
 backend/data/*.json
 backend/data/*.db
 data/
+!frontend/src/data/
+!backend/src/data/
 
 # System & IDE files
 .DS_Store
@@ -28,3 +30,7 @@ Thumbs.db
 .idea/
 *.log
 npm-debug.log*
+
+# Compiled output (built in CI / Docker)
+backend/dist/
+backend/public/

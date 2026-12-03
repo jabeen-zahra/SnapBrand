@@ -1,130 +1,189 @@
-import React from "react";
+import React, { useId } from "react";
+
+interface LogoMarkProps {
+  size?: number;
+  className?: string;
+}
+
+/**
+ * The SnapBrand mark: an isometric cube (a brand asset with depth) held inside
+ * four selection brackets (the "snap" of a design tool framing an object).
+ * Three faces map to the product: sky = canvas, violet = brand kit, ember = export.
+ */
+export const LogoMark: React.FC<LogoMarkProps> = ({ size = 36, className }) => {
+  const uid = useId().replace(/:/g, "");
+  const id = (n: string) => `${n}-${uid}`;
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 64 64"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient
+          id={id("tile")}
+          x1="6"
+          y1="2"
+          x2="58"
+          y2="62"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop stopColor="#1B1F3B" />
+          <stop offset="1" stopColor="#0A0B18" />
+        </linearGradient>
+        <linearGradient
+          id={id("top")}
+          x1="16"
+          y1="12"
+          x2="48"
+          y2="32"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop stopColor="#A5F3FC" />
+          <stop offset="1" stopColor="#38BDF8" />
+        </linearGradient>
+        <linearGradient
+          id={id("left")}
+          x1="14"
+          y1="24"
+          x2="32"
+          y2="54"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop stopColor="#8B5CF6" />
+          <stop offset="1" stopColor="#4C1D95" />
+        </linearGradient>
+        <linearGradient
+          id={id("right")}
+          x1="50"
+          y1="24"
+          x2="32"
+          y2="54"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop stopColor="#FB923C" />
+          <stop offset="1" stopColor="#E11D74" />
+        </linearGradient>
+        <radialGradient
+          id={id("glow")}
+          cx="32"
+          cy="30"
+          r="30"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop stopColor="#7C3AED" stopOpacity="0.45" />
+          <stop offset="1" stopColor="#7C3AED" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+
+      <rect width="64" height="64" rx="17" fill={`url(#${id("tile")})`} />
+      <rect width="64" height="64" rx="17" fill={`url(#${id("glow")})`} />
+      <rect
+        x="0.5"
+        y="0.5"
+        width="63"
+        height="63"
+        rx="16.5"
+        stroke="white"
+        strokeOpacity="0.1"
+      />
+
+      {/* selection brackets */}
+      <g
+        stroke="white"
+        strokeOpacity="0.55"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M11 17V12a1 1 0 0 1 1-1h5" />
+        <path d="M47 11h5a1 1 0 0 1 1 1v5" />
+        <path d="M53 47v5a1 1 0 0 1-1 1h-5" />
+        <path d="M17 53h-5a1 1 0 0 1-1-1v-5" />
+      </g>
+
+      {/* cube */}
+      <g strokeLinejoin="round">
+        <path d="M14 24 32 34v19L14 43V24Z" fill={`url(#${id("left")})`} />
+        <path d="M50 24 32 34v19l18-10V24Z" fill={`url(#${id("right")})`} />
+        <path d="M32 14 50 24 32 34 14 24 32 14Z" fill={`url(#${id("top")})`} />
+      </g>
+      {/* snapped inner facet and highlights */}
+      <path
+        d="M32 20.5 40.5 25.2 32 29.9 23.5 25.2 32 20.5Z"
+        fill="white"
+        fillOpacity="0.55"
+      />
+      <path
+        d="M14 24 32 14 50 24"
+        stroke="white"
+        strokeOpacity="0.7"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M32 34v19" stroke="white" strokeOpacity="0.25" strokeWidth="1" />
+    </svg>
+  );
+};
 
 interface BrandLogoProps {
   size?: "sm" | "md" | "lg" | "xl";
   showTagline?: boolean;
   showDomain?: boolean;
+  /** force white wordmark (for use over dark imagery) */
+  onDark?: boolean;
   className?: string;
 }
+
+const SIZES = {
+  sm: { icon: 28, text: "text-[17px]", gap: "gap-2" },
+  md: { icon: 36, text: "text-[21px]", gap: "gap-2.5" },
+  lg: { icon: 44, text: "text-[26px]", gap: "gap-3" },
+  xl: { icon: 58, text: "text-[34px]", gap: "gap-3.5" },
+};
 
 export const BrandLogo: React.FC<BrandLogoProps> = ({
   size = "md",
   showTagline = false,
   showDomain = false,
+  onDark = false,
   className = "",
 }) => {
-  const sizeMap = {
-    sm: { icon: 26, text: "text-base", spacing: "space-x-2" },
-    md: { icon: 34, text: "text-xl", spacing: "space-x-2.5" },
-    lg: { icon: 42, text: "text-2xl", spacing: "space-x-3" },
-    xl: { icon: 54, text: "text-3xl", spacing: "space-x-3.5" },
-  };
-
-  const current = sizeMap[size];
-
+  const cur = SIZES[size];
+  const base = onDark ? "text-white" : "text-gray-900 dark:text-white";
   return (
     <div
-      className={`inline-flex items-center ${current.spacing} select-none cursor-pointer ${className}`}
+      className={`inline-flex items-center ${cur.gap} select-none cursor-pointer group ${className}`}
     >
-      {/* Official Snap Cube Geometric Mark from User Sheet */}
-      <svg
-        width={current.icon}
-        height={current.icon}
-        viewBox="0 0 64 64"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className="shrink-0 transition-transform hover:scale-105 duration-200"
-      >
-        <defs>
-          <linearGradient
-            id="cubeTop"
-            x1="16"
-            y1="12"
-            x2="48"
-            y2="30"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0%" stop-color="#38BDF8" />
-            <stop offset="100%" stop-color="#0284C7" />
-          </linearGradient>
-          <linearGradient
-            id="cubeRight"
-            x1="32"
-            y1="30"
-            x2="52"
-            y2="52"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0%" stop-color="#8B5CF6" />
-            <stop offset="100%" stop-color="#6D28D9" />
-          </linearGradient>
-          <linearGradient
-            id="cubeLeft"
-            x1="12"
-            y1="30"
-            x2="32"
-            y2="52"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0%" stop-color="#334155" />
-            <stop offset="100%" stop-color="#1E293B" />
-          </linearGradient>
-          <linearGradient
-            id="innerTop"
-            x1="24"
-            y1="21"
-            x2="40"
-            y2="30"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0%" stop-color="#E0F2FE" />
-            <stop offset="100%" stop-color="#7DD3FC" />
-          </linearGradient>
-        </defs>
-
-        {/* Outer Isometric Cube */}
-        <path
-          d="M32 8L54 20L32 32L10 20L32 8Z"
-          fill="url(#cubeTop)"
-          stroke="#0284C7"
-          stroke-width="1.5"
-          stroke-linejoin="round"
-        />
-        <path
-          d="M10 20L32 32V56L10 44V20Z"
-          fill="url(#cubeLeft)"
-          stroke="#475569"
-          stroke-width="1.5"
-          stroke-linejoin="round"
-        />
-        <path
-          d="M32 32L54 20V44L32 56V32Z"
-          fill="url(#cubeRight)"
-          stroke="#6D28D9"
-          stroke-width="1.5"
-          stroke-linejoin="round"
-        />
-
-        {/* Inner Snap Facet */}
-        <path
-          d="M32 20L43 26L32 32L21 26L32 20Z"
-          fill="url(#innerTop)"
-          opacity="0.95"
-        />
-        <path d="M21 26L32 32V42L21 36V26Z" fill="#0EA5E9" opacity="0.85" />
-        <path d="M32 32L43 26V36L32 42V32Z" fill="#A855F7" opacity="0.9" />
-      </svg>
-
-      {/* Wordmark */}
-      <div className="flex flex-col">
+      <LogoMark
+        size={cur.icon}
+        className="shrink-0 transition-transform duration-500 ease-out group-hover:rotate-[-8deg] group-hover:scale-105"
+      />
+      <div className="flex flex-col leading-none">
         <span
-          className={`font-bold tracking-tight text-gray-900 dark:text-white ${current.text} leading-none`}
+          className={`font-display font-bold tracking-[-0.045em] ${cur.text} ${base}`}
+          style={{
+            fontFamily: '"Space Grotesk","Plus Jakarta Sans",sans-serif',
+          }}
         >
-          Snap<span className="text-sky-500 dark:text-sky-400">Brand</span>
+          snap
+          <span className="bg-gradient-to-r from-sky-400 via-violet-400 to-orange-400 bg-clip-text text-transparent">
+            brand
+          </span>
         </span>
         {showTagline && (
-          <span className="text-[10px] font-medium text-gray-400 tracking-wide mt-0.5">
-            Design Studio
+          <span className="text-[10px] font-medium text-gray-400 tracking-[0.18em] uppercase mt-1">
+            Brand asset studio
+          </span>
+        )}
+        {showDomain && (
+          <span className="text-[10px] font-mono text-gray-400 mt-1">
+            snapbrand.app
           </span>
         )}
       </div>
